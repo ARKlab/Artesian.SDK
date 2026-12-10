@@ -307,6 +307,10 @@ jobs:
       shell: bash
       run: bash .github/workflows/validate_branch.sh master
 
+    - name: 'Validate CHANGELOG has a section for this version'
+      shell: bash
+      run: bash .github/workflows/changelog_section.sh "${GITHUB_REF_NAME#v}" > /dev/null
+
     - name: 'Install dotnet'
       uses: actions/setup-dotnet@v6
       with:
@@ -681,3 +685,50 @@ jobs:
         dotnet nuget push "$PACKAGE" \
           --api-key "$NUGET_API_KEY" \
           --source "${{ env.NUGET_SOURCE_URL }}"
+
+
+  # ---------------------------------------------------------------------------
+  # GitHub Release
+  #
+  # Creates the GitHub Release for a GA or beta tag after the NuGet push,
+  # unless someone already created it (tags can come from a Release or a push).
+  #   GA:   notes from the CHANGELOG.md section of the version
+  #   Beta: pre-release with generated notes
+  # ---------------------------------------------------------------------------
+
+  github-release:
+    name: 'GitHub Release'
+    runs-on: 'ubuntu-latest'
+    needs:
+      - nuget-push
+
+    if: >
+      !cancelled() &&
+      needs.nuget-push.result == 'success' &&
+      !contains(github.ref_name, '-PR')
+
+    permissions:
+      contents: write
+
+    steps:
+    - name: 'Checkout'
+      uses: actions/checkout@v7
+
+    - name: 'Create release if missing'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        TAG="${GITHUB_REF_NAME}"
+
+        if gh release view "$TAG" > /dev/null 2>&1; then
+          echo "Release $TAG already exists."
+          exit 0
+        fi
+
+        if [[ "$TAG" == *-beta.* ]]; then
+          gh release create "$TAG" --verify-tag --title "$TAG" --prerelease --generate-notes
+        else
+          bash .github/workflows/changelog_section.sh "${TAG#v}" > release-notes.md
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file release-notes.md
+        fi
