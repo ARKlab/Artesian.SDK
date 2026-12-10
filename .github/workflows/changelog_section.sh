@@ -3,7 +3,7 @@
 set -euo pipefail
 
 if [[ $# -lt 1 ]]; then
-  echo "::error::Usage: changelog_section.sh <version> [changelog]"
+  echo "::error::Usage: changelog_section.sh <version> [changelog]" >&2
   exit 1
 fi
 
@@ -18,7 +18,7 @@ SECTION=$(awk -v h="## [$VERSION]" '
 ' "$CHANGELOG")
 
 if ! grep -q '^- ' <<< "$SECTION"; then
-  echo "::error::$CHANGELOG has no '## [$VERSION]' section with at least one '- ' entry."
+  echo "::error::$CHANGELOG has no '## [$VERSION]' section with at least one '- ' entry." >&2
   exit 1
 fi
 
