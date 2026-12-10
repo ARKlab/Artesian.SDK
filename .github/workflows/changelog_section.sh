@@ -17,8 +17,8 @@ SECTION=$(awk -v h="## [$VERSION]" '
   found
 ' "$CHANGELOG")
 
-if [[ -z "${SECTION//[[:space:]]/}" ]]; then
-  echo "::error::$CHANGELOG has no '## [$VERSION]' section with content."
+if ! grep -q '^- ' <<< "$SECTION"; then
+  echo "::error::$CHANGELOG has no '## [$VERSION]' section with at least one '- ' entry."
   exit 1
 fi
 

@@ -684,7 +684,8 @@ jobs:
 
         dotnet nuget push "$PACKAGE" \
           --api-key "$NUGET_API_KEY" \
-          --source "${{ env.NUGET_SOURCE_URL }}"
+          --source "${{ env.NUGET_SOURCE_URL }}" \
+          --skip-duplicate
 
 
   # ---------------------------------------------------------------------------
@@ -713,6 +714,8 @@ jobs:
     steps:
     - name: 'Checkout'
       uses: actions/checkout@v7
+      with:
+        persist-credentials: false
 
     - name: 'Create release if missing'
       shell: bash
